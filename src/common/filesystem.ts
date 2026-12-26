@@ -10,9 +10,10 @@ export async function writeBytes(fileName: string, content: string) {
         const uri = vscode.Uri.file(fileName);
         await vscode.workspace.fs.writeFile(uri, data);
     } catch (err) {
-        vscode.window.showInformationMessage(
+        vscode.window.showErrorMessage(
             'hp42s/free42: Write binary file failed'
         );
+        throw err;
     }
 }
 
@@ -24,9 +25,10 @@ export async function writeText(fileName: string, content: string) {
         const data = encoder.encode(content);
         await vscode.workspace.fs.writeFile(uri, data);
     } catch (err) {
-        vscode.window.showInformationMessage(
-            'hp42s/free42: write text file failed'
+        vscode.window.showErrorMessage(
+            'hp42s/free42: Write text file failed'
         );
+        throw err;
     }
 }
 
@@ -40,9 +42,11 @@ export async function deleteFile(filename: string) {
         }
     } catch (err) {
         // File doesn't exist or delete failed
-        if (!(err instanceof vscode.FileSystemError.FileNotFound)) {
-            vscode.window.showErrorMessage('hp42s/free42: delete file failed');
+        if (err instanceof vscode.FileSystemError.FileNotFound) {
+            return;
         }
+        vscode.window.showErrorMessage('hp42s/free42: Delete file failed');
+        throw err;
     }
 }
 
@@ -53,7 +57,7 @@ export async function getFileSize(uri: vscode.Uri): Promise<number> {
         const stat = await vscode.workspace.fs.stat(uriPath);
         return stat.size;
     } catch (err) {
-        return -1;
+        throw new Error(`Could not determine file size: ${uri.toString()}; ${String(err)}`);
     }
 }
 
@@ -83,7 +87,7 @@ export async function getEntry(uri: vscode.Uri): Promise<Uint8Array | undefined>
         const data = await vscode.workspace.fs.readFile(fileUri);
         return data;
     } catch (err) {
-        return undefined;
+        throw new Error(`Could not read raw file: ${uri.toString()}; ${String(err)}`);
     }
 }
 

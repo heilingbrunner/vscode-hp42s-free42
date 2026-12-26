@@ -29,7 +29,7 @@ export class Decoder {
             logParseError(e);
         }
 
-        const decoding = new Decoding(result as IRawResult);
+        const decoding = new Decoding(result);
 
         return decoding;
     }

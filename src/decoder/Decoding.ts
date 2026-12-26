@@ -6,7 +6,7 @@ export class Decoding {
     result: IRawResult | undefined;
     progs: RawProg[] = [];
 
-    constructor(result: IRawResult) {
+    constructor(result: IRawResult | undefined) {
         this.result = result;
 
         if (!this.result) {

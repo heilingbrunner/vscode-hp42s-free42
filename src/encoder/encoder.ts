@@ -30,7 +30,7 @@ export class Encoder {
             logParseError(e);
         }
 
-        const encoding = new Encoding(result as IRpnResult);
+        const encoding = new Encoding(result);
 
         return encoding;
     }

@@ -30,7 +30,7 @@ export class Tool {
 
             if (document) {
                 const documentlanguageId = document.languageId.toLowerCase();
-                const eol = ['', '\n', '\r\n'][document.eol];
+                const eol = document.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n';
 
                 if (documentlanguageId.match(/(hp42s|free42)/)) {
 
@@ -127,7 +127,11 @@ export class Tool {
         const raw = encoding.getRaw(false);
         const size = encoding.getSize();
 
-        await writeBytes(rawFileName, String(raw));
+        if (typeof raw !== 'string') {
+            throw new Error('Encoded program has no raw content.');
+        }
+
+        await writeBytes(rawFileName, raw);
 
         this.showInformationMessage('{ ' + size + '-Byte Prgm }');
     }
@@ -229,6 +233,8 @@ export class Tool {
                             await this.writeDecodingErrorsToLog(document.fileName.replace('raw42', 'log'), decoding, eol, config.useLineNumbers);
 
                         }
+                    } else {
+                        this.showErrorMessage('Decoding failed: no program data was found.');
                     }
                 } else {
                     this.showErrorMessage('Decoding failed.' + eol + 'Wrong file type.');
@@ -304,7 +310,11 @@ export class Tool {
         }
 
         let rpn = headLine + eol;
-        rpn += decoding.getRpn();
+        const decodedRpn = decoding.getRpn();
+        if (decodedRpn === undefined) {
+            throw new Error('Decoded program has no RPN content.');
+        }
+        rpn += decodedRpn;
 
         await writeText(rpnFileName, rpn);
     }
