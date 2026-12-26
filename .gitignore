@@ -3,6 +3,7 @@ dist/
 node_modules/
 .vscode-test/
 .vscode-test-web/
+.vscode/task-history.ndjson
 
 *.docx
 *.vsix
