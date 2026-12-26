@@ -17,6 +17,25 @@
             }
         },
         {
+            "label": "build extension for debug",
+            "type": "process",
+            "command": "${workspaceFolder}/node_modules/.bin/esbuild",
+            "args": [
+                "./src/extension.ts",
+                "--bundle",
+                "--outfile=dist/extension.js",
+                "--external:vscode",
+                "--format=cjs",
+                "--platform=node",
+                "--sourcemap"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
             "type": "npm",
             "script": "compile",
             "problemMatcher": []

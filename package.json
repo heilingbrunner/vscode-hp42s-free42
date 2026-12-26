@@ -219,19 +219,20 @@
         "@types/glob": "^8.1.0",
         "@types/node": "18.x",
         "@types/vscode": "^1.92.0",
-        "@typescript-eslint/eslint-plugin": "^7.4.0",
-        "@typescript-eslint/parser": "^7.4.0",
+        "@typescript-eslint/eslint-plugin": "^8.77.0",
+        "@typescript-eslint/parser": "^8.77.0",
         "@vscode/test-electron": "^2.3.9",
-        "@vscode/vsce": "^3.6.0",
+        "@vscode/vsce": "^3.9.1",
         "esbuild": "^0.28.1",
         "eslint": "^8.57.0",
-        "glob": "^11.1.0",
-        "peggy": "^5.0.2",
+        "glob": "^15.0.15",
+        "peggy": "^5.1.1",
         "ts-loader": "^9.5.1",
-        "typescript": "^5.3.3"
+        "typescript": "^5.9.3"
     },
     "allowScripts": {
         "@vscode/vsce-sign@2.0.5": true,
+        "@vscode/vsce-sign@2.1.1": true,
         "esbuild@0.28.1": true,
         "keytar@7.9.0": true
     }

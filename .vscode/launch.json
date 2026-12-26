@@ -14,7 +14,7 @@
       "runtimeExecutable": "${execPath}",
       "args": ["--extensionDevelopmentPath=${workspaceFolder}"],
       "outFiles": ["${workspaceFolder}/dist/**/*.js"],
-      "preLaunchTask": "npm: esbuild"
+      "preLaunchTask": "build extension for debug"
     }
   ]
 }

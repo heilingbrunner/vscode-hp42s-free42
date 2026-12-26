@@ -229,7 +229,7 @@ export class RpnFormatProvider {
 
 
                     // 7. Combine the modified code part with the comment part (if any)
-                    text = codePart + (codePart ? ' ': '') + commentPart;
+                    text = codePart + (codePart && commentPart ? ' ' : '') + commentPart;
 
                     // 7. Insert/Refresh line numbers, when using line numbers
                     // when not comment line ...
