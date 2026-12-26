@@ -25,6 +25,7 @@ export class RpnDiagnostic {
     private collection: vscode.DiagnosticCollection;
     private extensionContext: vscode.ExtensionContext | undefined;
     private regexRules: CommandRule[] | undefined;
+    private validationSequence = new WeakMap<vscode.TextDocument, number>();
 
     // the order of the expression ist important !!!!! (example: ACOSH before ACOS)
     private static cmdRegex: string[] = [
@@ -444,11 +445,15 @@ export class RpnDiagnostic {
             }
         }));
 
-        // when changing file
         context.subscriptions.push(vscode.workspace.onDidChangeTextDocument(e => {
             if (this.isSupported(e.document)) {
                 this.validate(e.document);
             }
+        }));
+
+        context.subscriptions.push(vscode.workspace.onDidCloseTextDocument(doc => {
+            this.collection.delete(doc.uri);
+            this.validationSequence.delete(doc);
         }));
 
         // Initial check of all open documents
@@ -464,12 +469,15 @@ export class RpnDiagnostic {
     }
 
     private async validate(document: vscode.TextDocument) {
+        const sequence = (this.validationSequence.get(document) ?? 0) + 1;
+        this.validationSequence.set(document, sequence);
+
         // read workspace Configuration
         let config = new Configuration(true);
 
         // check if diagnostic is enabled
         if (!config.enableDiagnostic) {
-            this.collection.clear();
+            this.collection.delete(document.uri);
             return;
         }
 
@@ -483,7 +491,9 @@ export class RpnDiagnostic {
         //diagnostics.push(...this.checkLineContextRules(document));
         diagnostics.push(...await this.checkCommandsByRegex(document));
 
-        this.collection.set(document.uri, diagnostics);
+        if (this.validationSequence.get(document) === sequence && !document.isClosed) {
+            this.collection.set(document.uri, diagnostics);
+        }
     }
 
     private checkStringLength(document: vscode.TextDocument): vscode.Diagnostic[] {
@@ -817,7 +827,7 @@ export class RpnDiagnostic {
                     const name = match[1];
                     const pattern = line.replace(/\s/, '\\s+');
 
-                    const reName = new RegExp('^(\\d+(\\s+|▸))' + name);
+                    const reName = new RegExp('^(?:\\d+(?:\\s+|▸))?' + name + '(?:\\s|$)');
                     const reCommand = new RegExp('^(\\d+(\\s+|▸))?' + pattern + '(\\s+|//.*)?$');
 
                     // Add the rule
