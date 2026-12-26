@@ -20,17 +20,17 @@ export function activate(context: vscode.ExtensionContext) {
     const contentProvider = new RawContentProvider(); // implements provideTextDocumentContent() method
     const disposableContentProvider = vscode.workspace.registerTextDocumentContentProvider('raw42', contentProvider);
 
-    const disposableCommandEncode = vscode.commands.registerCommand('extension.Encode', () => {
+    const disposableCommandEncode = vscode.commands.registerCommand('extension.Encode', async () => {
         const editor = vscode.window.activeTextEditor;
         if (editor) {
-            tool.encode(editor);
+            await runCommand('encoding', () => tool.encode(editor));
         }
     });
 
-    const disposableCommandDecode = vscode.commands.registerCommand('extension.Decode', () => {
+    const disposableCommandDecode = vscode.commands.registerCommand('extension.Decode', async () => {
         const editor = vscode.window.activeTextEditor;
         if (editor) {
-            tool.decode(editor);
+            await runCommand('decoding', () => tool.decode(editor));
         } else {
             vscode.window.showWarningMessage('No active editor.');
         }
@@ -38,8 +38,8 @@ export function activate(context: vscode.ExtensionContext) {
 
     const disposableCommandShow = vscode.commands.registerCommand(
         'extension.ShowRaw',
-        (fileUri: vscode.Uri | undefined) => {
-            tool.showRaw(fileUri);
+        async (fileUri: vscode.Uri | undefined) => {
+            await runCommand('opening raw content', () => tool.showRaw(fileUri));
         }
     );
 
@@ -61,6 +61,15 @@ export function activate(context: vscode.ExtensionContext) {
     context.subscriptions.push(disposableFormatProvider);
     context.subscriptions.push(disposableContentProvider);
     context.subscriptions.push(disposableCompletionItemProvider);
+}
+
+async function runCommand(action: string, command: () => Promise<void>): Promise<void> {
+    try {
+        await command();
+    } catch (error) {
+        console.error(`hp42s/free42: ${action} failed`, error);
+        vscode.window.showErrorMessage(`hp42s/free42: ${action} failed. See the extension host log for details.`);
+    }
 }
 
 // this method is called when your extension is deactivated

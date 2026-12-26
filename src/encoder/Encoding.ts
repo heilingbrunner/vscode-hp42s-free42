@@ -7,7 +7,7 @@ export class Encoding {
     result: IRpnResult | undefined;
     progs: RpnProg[] = [];
 
-    constructor(result: IRpnResult) {
+    constructor(result: IRpnResult | undefined) {
         this.result = result;
 
         if (!this.result) {
