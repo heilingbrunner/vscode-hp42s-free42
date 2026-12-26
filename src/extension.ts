@@ -20,17 +20,17 @@ export function activate(context: vscode.ExtensionContext) {
     const contentProvider = new RawContentProvider(); // implements provideTextDocumentContent() method
     const disposableContentProvider = vscode.workspace.registerTextDocumentContentProvider('raw42', contentProvider);
 
-    const disposableCommandEncode = vscode.commands.registerCommand('extension.Encode', () => {
+    const disposableCommandEncode = vscode.commands.registerCommand('extension.Encode', async () => {
         const editor = vscode.window.activeTextEditor;
         if (editor) {
-            tool.encode(editor);
+            await tool.encode(editor);
         }
     });
 
-    const disposableCommandDecode = vscode.commands.registerCommand('extension.Decode', () => {
+    const disposableCommandDecode = vscode.commands.registerCommand('extension.Decode', async () => {
         const editor = vscode.window.activeTextEditor;
         if (editor) {
-            tool.decode(editor);
+            await tool.decode(editor);
         } else {
             vscode.window.showWarningMessage('No active editor.');
         }

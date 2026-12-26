@@ -19,7 +19,7 @@ export class Tool {
         this.decoder = new Decoder();
     }
 
-    encode(editor: vscode.TextEditor) {
+    async encode(editor: vscode.TextEditor): Promise<void> {
         if (editor) {
 
             const config = new Configuration(true);
@@ -45,14 +45,14 @@ export class Tool {
                             if (!encoding.hasErrors) {
 
                                 if (encoderGenerateHexFile) {
-                                    this.saveEncodingHex42(encoding, eol, useLineNumbers, (document.fileName + '.hex42'));
+                                    await this.saveEncodingHex42(encoding, eol, useLineNumbers, (document.fileName + '.hex42'));
                                 }
 
                                 this.checkEncodingFileExtension(encoding, documentlanguageId);
 
-                                this.saveEncoding(encoding, (document.fileName + '.raw'));
+                                await this.saveEncoding(encoding, (document.fileName + '.raw'));
 
-                                deleteFile(document.fileName + '.log');
+                                await deleteFile(document.fileName + '.log');
 
                             } else {
 
@@ -60,7 +60,7 @@ export class Tool {
 
                                 this.showEncodingFirstError(encoding, useLineNumbers, eol);
 
-                                this.writeEncodingErrorsToLog(document.fileName + '.log', encoding, eol, useLineNumbers);
+                                await this.writeEncodingErrorsToLog(document.fileName + '.log', encoding, eol, useLineNumbers);
 
                             }
 
@@ -68,11 +68,11 @@ export class Tool {
 
                             this.showEncodingFirstError(encoding, useLineNumbers, eol);
 
-                            this.writeEncodingErrorsToLog(document.fileName + '.log', encoding, eol, useLineNumbers);
+                            await this.writeEncodingErrorsToLog(document.fileName + '.log', encoding, eol, useLineNumbers);
 
                         }
 
-                        this.updateEncodingHeadLines(editor, encoding, useLineNumbers);
+                        await this.updateEncodingHeadLines(editor, encoding, useLineNumbers);
 
                     } else {
                         this.showErrorMessage('Encoding failed due to unformatted program ' +
@@ -117,22 +117,22 @@ export class Tool {
         this.showErrorMessage('Encoding failed.' + eol + firstErrorText);
     }
 
-    private saveEncodingHex42(encoding: Encoding, eol: string, useLineNumbers: boolean, hexFileName: string) {
+    private async saveEncodingHex42(encoding: Encoding, eol: string, useLineNumbers: boolean, hexFileName: string): Promise<void> {
         const hex = encoding.getHex42(eol, useLineNumbers);
 
-        writeText(hexFileName, hex);
+        await writeText(hexFileName, hex);
     }
 
-    private saveEncoding(encoding: Encoding, rawFileName: string) {
+    private async saveEncoding(encoding: Encoding, rawFileName: string): Promise<void> {
         const raw = encoding.getRaw(false);
         const size = encoding.getSize();
 
-        writeBytes(rawFileName, String(raw));
+        await writeBytes(rawFileName, String(raw));
 
         this.showInformationMessage('{ ' + size + '-Byte Prgm }');
     }
 
-    private writeEncodingErrorsToLog(filename: string, result: Encoding, eol: string, useLineNumbers: boolean) {
+    private async writeEncodingErrorsToLog(filename: string, result: Encoding, eol: string, useLineNumbers: boolean): Promise<void> {
         let allErrors = '';
         let allTokens = '';
 
@@ -149,53 +149,46 @@ export class Tool {
 
             allTokens += result.programs.map(prog => prog.getTokens().join(eol)).join(eol);
 
-            writeText(filename, allErrors + '\n\n' + allTokens);
+            await writeText(filename, allErrors + '\n\n' + allTokens);
         }
     }
 
-    private updateEncodingHeadLines(editor: vscode.TextEditor, result: Encoding, useLineNumbers: boolean) {
+    private async updateEncodingHeadLines(editor: vscode.TextEditor, result: Encoding, useLineNumbers: boolean): Promise<void> {
 
-        editor
-            .edit(e => {
+        const success = await editor.edit(e => {
+            [...result.programs].reverse().forEach(prog => {
 
-                // Walk through reverse (!!) all programs and insert/update head line.
-                // Reverse iteration for easier insert of new header lines.
-                result.programs.reverse().forEach(prog => {
+                const headerDocLine = prog.headerDocLine;
+                const size = prog.getSize();
 
-                    const headerDocLine = prog.headerDocLine;
-                    const size = prog.getSize();
+                const firstError = prog.getErrors()?.at(0);
+                let firstErrorText = firstError ? firstError.toString(false) : '';
 
-                    const firstError = prog.getErrors()?.at(0);
-                    let firstErrorText = firstError ? firstError.toString(false) : '';
+                if (!useLineNumbers) {
+                    firstErrorText = firstErrorText.replace(/ \[.*\]/, '');
+                }
 
-                    if (!useLineNumbers) {
-                        firstErrorText = firstErrorText.replace(/ \[.*\]/, '');
-                    }
+                const headLine = editor.document.lineAt(headerDocLine - 1); // 0-based !
+                let line = '';
 
-                    const headLine = editor.document.lineAt(headerDocLine - 1); // 0-based !
-                    let line = '';
+                if (!prog.hasErrors()) {
+                    line = (useLineNumbers ? '00 ' : '') + '{ ' + size + '-Byte Prgm }';
+                } else {
+                    line = (useLineNumbers ? '00 ' : '') + '{ ' + firstErrorText + ' }';
+                }
 
-                    if (!prog.hasErrors()) {
-                        line = (useLineNumbers ? '00 ' : '') + '{ ' + size + '-Byte Prgm }';
-                    } else {
-                        line = (useLineNumbers ? '00 ' : '') + '{ ' + firstErrorText + ' }';
-                    }
-
-                    if (headLine) {
-                        if (/\{.*\}/.test(headLine.text)) {
-                            e.replace(new vscode.Range(headLine.range.start, headLine.range.end), line);
-                        }
-                    }
-
-                });
-
-            })
-            .then(success => {
-                //done;
+                if (headLine && /\{.*\}/.test(headLine.text)) {
+                    e.replace(new vscode.Range(headLine.range.start, headLine.range.end), line);
+                }
             });
+        });
+
+        if (!success) {
+            this.showWarningMessage('Could not update program header lines.');
+        }
     }
 
-    decode(editor: vscode.TextEditor) {
+    async decode(editor: vscode.TextEditor): Promise<void> {
         if (editor) {
 
             const config = new Configuration(true);
@@ -220,20 +213,20 @@ export class Tool {
                         if (!decoding.hasErrors) {
 
                             if (decoderGenerateHexFile) {
-                                this.saveDecodingHex42(decoding, useLineNumbers, eol, document.fileName.replace('raw42', 'hex42'));
+                                await this.saveDecodingHex42(decoding, useLineNumbers, eol, document.fileName.replace('raw42', 'hex42'));
                             }
 
-                            let fileExtension = this.getDecodingLanguageId(decoding);
+                            const fileExtension = this.getDecodingLanguageId(decoding);
 
-                            this.saveDecoding(decoding, useLineNumbers, eol, document.fileName.replace('raw42', fileExtension));
+                            await this.saveDecoding(decoding, useLineNumbers, eol, document.fileName.replace('raw42', fileExtension));
 
-                            deleteFile(document.fileName.replace('raw42', 'log'));
+                            await deleteFile(document.fileName.replace('raw42', 'log'));
 
                         } else {
 
                             this.showDecodingFirstError(decoding, eol);
 
-                            this.writeDecodingErrorsToLog(document.fileName.replace('raw42', 'log'), decoding, eol, config.useLineNumbers);
+                            await this.writeDecodingErrorsToLog(document.fileName.replace('raw42', 'log'), decoding, eol, config.useLineNumbers);
 
                         }
                     }
@@ -278,14 +271,14 @@ export class Tool {
         this.showErrorMessage('Decoding failed.' + eol + firstErrorText);
     }
 
-    private saveDecodingHex42(decoding: Decoding, useLineNumbers: boolean, eol: string, hexFileName: string) {
+    private async saveDecodingHex42(decoding: Decoding, useLineNumbers: boolean, eol: string, hexFileName: string): Promise<void> {
 
         const hex = decoding.getHex42(eol, useLineNumbers);
 
-        writeText(hexFileName, hex);
+        await writeText(hexFileName, hex);
     }
 
-    private saveDecoding(decoding: Decoding, useLineNumbers: boolean, eol: string, rpnFileName: string) {
+    private async saveDecoding(decoding: Decoding, useLineNumbers: boolean, eol: string, rpnFileName: string): Promise<void> {
         let headLine = '';
         
         if (!decoding.hasErrors) {
@@ -313,10 +306,10 @@ export class Tool {
         let rpn = headLine + eol;
         rpn += decoding.getRpn();
 
-        writeText(rpnFileName, rpn);
+        await writeText(rpnFileName, rpn);
     }
 
-    private writeDecodingErrorsToLog(filename: string, result: Decoding, eol: string, useLineNumbers?: boolean) {
+    private async writeDecodingErrorsToLog(filename: string, result: Decoding, eol: string, useLineNumbers?: boolean): Promise<void> {
         let allErrors = '';
         let allTokens = '';
 
@@ -338,7 +331,7 @@ export class Tool {
 
             allTokens += result.programs.map(prog => prog.getTokens().join(eol)).join(eol);
 
-            writeText(filename, allErrors + '\n\n' + allTokens);
+            await writeText(filename, allErrors + '\n\n' + allTokens);
         }
     }
 
