@@ -342,11 +342,11 @@ export class Tool {
         }
     }
 
-    showRaw(fileUri: vscode.Uri | undefined) {
+    async showRaw(fileUri: vscode.Uri | undefined) {
 
         if (typeof fileUri === 'undefined' || !(fileUri instanceof vscode.Uri)) {
             if (vscode.window.activeTextEditor === undefined) {
-                vscode.commands.executeCommand('hexdump.hexdumpPath');
+                await vscode.commands.executeCommand('hexdump.hexdumpPath');
                 return;
             }
             fileUri = vscode.window.activeTextEditor.document.uri;
@@ -358,15 +358,15 @@ export class Tool {
             const filePath = getPhysicalPath(fileUri);
             for (const editor of vscode.window.visibleTextEditors) {
                 if (editor.document.uri.fsPath === filePath) {
-                    vscode.window.showTextDocument(editor.document, editor.viewColumn);
+                    await vscode.window.showTextDocument(editor.document, editor.viewColumn);
                     return;
                 }
             }
 
-            vscode.commands.executeCommand('vscode.open', vscode.Uri.file(filePath));
+            await vscode.commands.executeCommand('vscode.open', vscode.Uri.file(filePath));
 
         } else {
-            this.vscodeOpenRaw42(fileUri.fsPath);
+            await this.vscodeOpenRaw42(fileUri.fsPath);
         }
     }
 
@@ -382,13 +382,14 @@ export class Tool {
         vscode.window.showErrorMessage(Tool.EXTPREFIX + ': ' + message);
     }
 
-    private vscodeOpenRaw42(filePath: string) {
+    private async vscodeOpenRaw42(filePath: string) {
 
         if (typeof filePath === 'undefined') {
             return;
         }
 
-        if (!existsSync(filePath)) {
+        if (!await existsSync(filePath)) {
+            this.showWarningMessage('File does not exist.');
             return;
         }
 
@@ -397,7 +398,7 @@ export class Tool {
         // add 'raw42' extension to assign an editorLangId
         const hexUri = fileUri.with({ scheme: 'raw42' });
 
-        vscode.commands.executeCommand('vscode.open', hexUri);
+        await vscode.commands.executeCommand('vscode.open', hexUri);
     }
 
     dispose() {

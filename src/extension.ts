@@ -38,8 +38,8 @@ export function activate(context: vscode.ExtensionContext) {
 
     const disposableCommandShow = vscode.commands.registerCommand(
         'extension.ShowRaw',
-        (fileUri: vscode.Uri | undefined) => {
-            tool.showRaw(fileUri);
+        async (fileUri: vscode.Uri | undefined) => {
+            await tool.showRaw(fileUri);
         }
     );
 
